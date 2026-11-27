@@ -34,3 +34,32 @@ def qafiya():
     result = engine().lookup(word, max_per_bucket=50,
         page_by_bucket={k: page for k in ("exact", "close", "open")})
     return jsonify(result.to_dict())
+
+@app.get("/api/taqti")
+def taqti():
+    text = request.args.get("text", "").strip()
+
+    if not text or len(text) > 1000:
+        return jsonify(error="Invalid poetry text"), 400
+
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+
+    if len(lines) > 10:
+        return jsonify(error="Maximum 10 lines"), 400
+
+    try:
+        from aruuz.scansion import Scansion
+        from aruuz.models import Lines
+
+        scanner = Scansion()
+
+        for line in lines:
+            scanner.add_line(Lines(line))
+
+        result = scanner.get_scansion()
+        return jsonify(result)
+
+    except Exception:
+        app.logger.exception("Scansion failed")
+        return jsonify(error="Scansion failed"), 500
+        
