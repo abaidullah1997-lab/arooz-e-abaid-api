@@ -1,0 +1,39 @@
+name: Test Arooz API
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Test API
+        run: |
+          python - <<'PY'
+          from app import app
+
+          client = app.test_client()
+
+          response = client.get('/health')
+          print(response.get_json())
+          assert response.status_code == 200
+
+          response = client.get(
+              '/api/qafiya',
+              query_string={'word': 'خواب'}
+          )
+          print(response.get_json())
+          assert response.status_code == 200
+          print('API test successful')
+          PY
